@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FIFA WC 2026 — Full 48-Team Simulation Engine</title>
+    <style>
+        :root {
+            --gold: #C8A84B;
+            --dark-bg: #07090F;
+            --card-bg: #111422;
+            --border-color: rgba(200, 168, 75, 0.2);
+            --text-main: #f0f2f5;
+            --text-muted: #8a94a6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: var(--text-main);
+            padding: 20px;
+            line-height: 1.5;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 20px;
+        }
+
+        header h1 {
+            color: var(--gold);
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Nav Tabs */
+        .nav-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .tab-btn {
+            background: var(--card-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .tab-btn.active, .tab-btn:hover {
+            background: var(--gold);
+            color: var(--dark-bg);
+            border-color: var(--gold);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Groups Grid Layout */
+        .groups-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .group-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .group-title {
+            color: var(--gold);
+            font-size: 1.2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .team-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .team-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .elo-badge {
+            font-size: 0.8rem;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--text-muted);
+        }
+
+        /* Match Simulation Tab */
+        .sim-container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 25px;
+        }
+
+        .selectors {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--gold);
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        select {
+            width: 100%;
+            background: var(--dark-bg);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .sim-btn {
+            width: 100%;
+            background: var(--gold);
+            color: var(--dark-bg);
+            border: none;
+            padding: 14px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: opacity 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 25px;
+        }
+
+        .sim-btn:hover {
+            opacity: 0.9;
+        }
+
+        /* Dashboard Results styling */
+        .result-panel {
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+            display: none;
+        }
+
+        .vs-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .vs-team {
+            flex: 1;
+        }
+        .vs-team h2 { font-size: 1.5rem; margin-top: 5px;}
+        .vs-team .flag { font-size: 2.5rem; }
+
+        .vs-score {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--gold);
+            padding: 0 20px;
+        }
+
+        /* Dimension comparison bar */
+        .dim-bar-container {
+            margin-bottom: 12px;
+        }
+        .dim-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            margin-bottom: 4px;
+        }
+        .bar-bg {
+            background: rgba(255,255,255,0.1);
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+            display: flex;
+        }
+        .bar-fill-a { background: var(--gold); height: 100%; transition: width 0.3s; }
+        .bar-fill-b { background: #4a5568; height: 100%; transition: width 0.3s; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 25px;
+            text-align: center;
+        }
+        .stat-box {
+            background: rgba(255,255,255,0.04);
+            border-radius: 6px;
+            padding: 10px;
+        }
+        .stat-box .lbl { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 4px;}
+        .stat-box .val { font-size: 1.1rem; font-weight: bold; color: var(--gold);}
+
+        /* Squad Tab */
+        .squad-container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .squad-meta {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+        .squad-table-wrapper {
+            overflow-x: auto;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+        th, td {
+            padding: 12px 15px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        th {
+            background: rgba(200, 168, 75, 0.1);
+            color: var(--gold);
+        }
+        tr:hover {
+            background: rgba(255,255,255,0.02);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>🏆 FIFA WORLD CUP 2026</h1>
+        <p>Advanced GBM+RF+Ternary ELO Full 48-Team Simulator Engine</p>
+    </header>
+
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab('groups')">Groups Overview</button>
+        <button class="tab-btn" onclick="switchTab('simulator')">Match Simulator</button>
+        <button class="tab-btn" onclick="switchTab('squads')">Squad Deep-Dive</button>
+    </div>
+
+    <div id="groups" class="tab-content active">
+        <div class="groups-grid" id="groups-container"></div>
+    </div>
+
+    <div id="simulator" class="tab-content">
+        <div class="sim-container">
+            <div class="selectors">
+                <div>
+                    <label for="teamA-select">Team A</label>
+                    <select id="teamA-select" onchange="updateSimView()"></select>
+                </div>
+                <div>
+                    <label for="teamB-select">Team B</label>
+                    <select id="teamB-select" onchange="updateSimView()"></select>
+                </div>
+            </div>
+            <button class="sim-btn" onclick="runSimulation()">Run Match Engine Simulation</button>
+
+            <div class="result-panel" id="result-panel">
+                <div class="vs-header">
+                    <div class="vs-team">
+                        <span class="flag" id="res-flag-a"></span>
+                        <h2 id="res-name-a"></h2>
+                    </div>
+                    <div class="vs-score" id="res-score-board">0 – 0</div>
+                    <div class="vs-team">
+                        <span class="flag" id="res-flag-b"></span>
+                        <h2 id="res-name-b"></h2>
+                    </div>
+                </div>
+
+                <div id="dim-bars-wrapper"></div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="lbl">Expected Goals</div>
+                        <div class="val" id="stat-xg">0 - 0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="lbl">Win Probability (A)</div>
+                        <div class="val" id="stat-pA">0%</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="lbl">Predicted Winner</div>
+                        <div class="val" id="stat-winner">-</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="squads" class="tab-content">
+        <div class="squad-container">
+            <div style="margin-bottom: 20px; max-width: 300px;">
+                <label for="squad-team-select">Select National Squad:</label>
+                <select id="squad-team-select" onchange="renderSquadTab()"></select>
+            </div>
+            
+            <div class="squad-meta" id="squad-meta-info"></div>
+
+            <div class="squad-table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Player</th>
+                            <th>Pos</th>
+                            <th>Age</th>
+                            <th>Club</th>
+                            <th>Caps</th>
+                            <th>Form</th>
+                            <th>Trophies</th>
+                        </tr>
+                    </thead>
+                    <tbody id="squad-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ── Embedded Data from Server Source ── */
+        const GROUPS = {
+            A:["Mexico","South Africa","South Korea","Czechia"],
+            B:["Bosnia-Herzegovina","Canada","Qatar","Switzerland"],
+            C:["Brazil","Haiti","Morocco","Scotland"],
+            D:["Australia","Paraguay","Turkey","USA"],
+            E:["Curacao","Ecuador","Germany","Ivory Coast"],
+            F:["Japan","Netherlands","Sweden","Tunisia"],
+            G:["Belgium","Egypt","Iran","New Zealand"],
+            H:["Cape Verde","Saudi Arabia","Spain","Uruguay"],
+            I:["France","Iraq","Norway","Senegal"],
+            J:["Algeria","Argentina","Austria","Jordan"],
+            K:["Colombia","DR Congo","Portugal","Uzbekistan"],
+            L:["Croatia","England","Ghana","Panama"]
+        };
+
+        const ELO = {
+            Argentina:2000,Spain:1994,Germany:1954,Portugal:1925,England:1904,
+            France:1853,Brazil:1857,"South Korea":1856,Netherlands:1853,Uruguay:1833,
+            Colombia:1792,Morocco:1744,Switzerland:1721,Norway:1713,Belgium:1702,
+            Croatia:1702,Denmark:1678,USA:1640,Ghana:1602,Senegal:1625,
+            Mexico:1600,"Ivory Coast":1587,Scotland:1573,Algeria:1564,Ecuador:1558,
+            Tunisia:1550,Egypt:1548,Iran:1514,Australia:1497,Canada:1479,
+            "South Africa":1465,"Saudi Arabia":1440,Qatar:1430,Uzbekistan:1410,
+            "Cape Verde":1400,Jordan:1390,Paraguay:1433,"New Zealand":1340,
+            Haiti:1290,Cuba:1180,Austria:1671,Sweden:1680,Turkey:1650,
+            Czechia:1640,"Bosnia-Herzegovina":1560,"DR Congo":1480,
+            Iraq:1510,Curacao:1200,Panama:1354
+        };
+
+        const FLAGS = {
+            Argentina:"🇦🇷",France:"🇫🇷",Brazil:"🇧🇷",England:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",Belgium:"🇧🇪",Portugal:"🇵🇹",
+            Spain:"🇪🇸",Netherlands:"🇳🇱",Germany:"🇩🇪",Croatia:"🇭🇷",Denmark:"🇩🇰",
+            USA:"🇺🇸",Morocco:"🇲🇦",Mexico:"🇲🇽",Japan:"🇯🇵",Uruguay:"🇺🇾",Senegal:"🇸🇳",
+            Switzerland:"🇨🇭","South Korea":"🇰🇷",Colombia:"🇨🇴",Austria:"🇦🇹",Ecuador:"🇪🇨",
+            Tunisia:"🇹🇳",Canada:"🇨🇦",Ghana:"🇬🇭","Saudi Arabia":"🇸🇦","Ivory Coast":"🇨🇮",
+            Egypt:"🇪🇬",Algeria:"🇩🇿",Paraguay:"🇵🇾","South Africa":"🇿🇦","New Zealand":"🇳🇿",
+            Qatar:"🇶🇦",Scotland:"🏴󠁧󠁢󠁳󠁣󠁴󠁿",Haiti:"🇭🇹",Norway:"🇳🇴",Uzbekistan:"🇺🇿",
+            Panama:"🇵🇦","Cape Verde":"🇨🇻",Iran:"🇮🇷",Australia:"🇦🇺",
+            Sweden:"🇸🇪",Turkey:"🇹🇷",Czechia:"🇨🇿","Bosnia-Herzegovina":"🇧🇦",
+            "DR Congo":"🇨🇩",Iraq:"🇮🇶",Curacao:"🇨🇼"
+        };
+
+        const SQUADS = {
+            Argentina:{squad_avg_age:28.2,squad_form:9.1,star_goals:106,goals_per90:.82,avg_caps:72,recent_goals_pg:2.1,injury_risk:.12,players:[
+                {name:"Lionel Messi",pos:"CF",age:38,club:"Inter Miami",caps:191,form:8.8,trophies:"WC 2022, Ballon d'Or x8"},
+                {name:"Emiliano Martínez",pos:"GK",age:33,club:"Aston Villa",caps:53,form:9.0,trophies:"WC 2022, Yachine 2023"},
+                {name:"Cristian Romero",pos:"CB",age:27,club:"Tottenham",caps:41,form:8.4,trophies:"WC 2022"},
+                {name:"Rodrigo De Paul",pos:"CM",age:31,club:"Atlético Madrid",caps:77,form:8.1,trophies:"WC 2022"},
+                {name:"Julián Álvarez",pos:"ST",age:25,club:"Atlético Madrid",caps:46,form:9.0,trophies:"WC 2022, UCL 2023"},
+                {name:"Lautaro Martínez",pos:"ST",age:28,club:"Inter Milan",caps:70,form:9.1,trophies:"Serie A 2024"}
+            ]},
+            France:{squad_avg_age:27.0,squad_form:8.9,star_goals:56,goals_per90:.74,avg_caps:62,recent_goals_pg:2.0,injury_risk:.15,players:[
+                {name:"Kylian Mbappé",pos:"ST",age:27,club:"Real Madrid",caps:97,form:9.3,trophies:"WC 2018, UCL 2024"},
+                {name:"William Saliba",pos:"CB",age:24,club:"Arsenal",caps:28,form:9.1,trophies:"-"},
+                {name:"Antoine Griezmann",pos:"AM",age:33,club:"Atlético Madrid",caps:137,form:8.6,trophies:"WC 2018"},
+                {name:"Mike Maignan",pos:"GK",age:29,club:"AC Milan",caps:28,form:8.7,trophies:"Serie A 2022"}
+            ]},
+            Brazil:{squad_avg_age:26.5,squad_form:8.7,star_goals:11,goals_per90:.72,avg_caps:48,recent_goals_pg:1.9,injury_risk:.18,players:[
+                {name:"Vinicius Jr.",pos:"LW",age:25,club:"Real Madrid",caps:42,form:9.5,trophies:"UCL 2024, Ballon d'Or 2024"},
+                {name:"Rodrygo",pos:"RW",age:24,club:"Real Madrid",caps:33,form:8.8,trophies:"UCL 2024"},
+                {name:"Éderson",pos:"GK",age:31,club:"Man City",caps:39,form:8.5,trophies:"UCL 2023"},
+                {name:"Endrick",pos:"ST",age:19,club:"Real Madrid",caps:11,form:8.6,trophies:"Brasileirão 2023"}
+            ]},
+            England:{squad_avg_age:26.8,squad_form:8.8,star_goals:69,goals_per90:.67,avg_caps:55,recent_goals_pg:1.9,injury_risk:.14,players:[
+                {name:"Jude Bellingham",pos:"AM",age:22,club:"Real Madrid",caps:46,form:9.4,trophies:"UCL 2024, La Liga 2024"},
+                {name:"Harry Kane",pos:"ST",age:32,club:"Bayern Munich",caps:104,form:9.1,trophies:"-"},
+                {name:"Cole Palmer",pos:"AM",age:23,club:"Chelsea",caps:13,form:9.3,trophies:"-"},
+                {name:"Phil Foden",pos:"AM",age:25,club:"Man City",caps:37,form:9.1,trophies:"PL x5"}
+            ]},
+            Germany:{squad_avg_age:26.2,squad_form:8.6,star_goals:21,goals_per90:.70,avg_caps:56,recent_goals_pg:2.1,injury_risk:.13,players:[
+                {name:"Florian Wirtz",pos:"AM",age:22,club:"Leverkusen",caps:26,form:9.5,trophies:"Bundesliga 2024"},
+                {name:"Jamal Musiala",pos:"AM",age:22,club:"Bayern Munich",caps:42,form:9.4,trophies:"Bundesliga x4"},
+                {name:"Antonio Rüdiger",pos:"CB",age:32,club:"Real Madrid",caps:73,form:8.6,trophies:"UCL 2024"},
+                {name:"Manuel Neuer",pos:"GK",age:39,club:"Bayern Munich",caps:124,form:7.7,trophies:"WC 2014"}
+            ]},
+            Spain:{squad_avg_age:25.5,squad_form:9.1,star_goals:32,goals_per90:.73,avg_caps:48,recent_goals_pg:2.0,injury_risk:.11,players:[
+                {name:"Lamine Yamal",pos:"RW",age:18,club:"Barcelona",caps:24,form:9.7,trophies:"Euro 2024"},
+                {name:"Rodri",pos:"DM",age:29,club:"Man City",caps:67,form:9.2,trophies:"Euro 2024, Ballon d'Or 2024"},
+                {name:"Nico Williams",pos:"LW",age:22,club:"Athletic Club",caps:19,form:9.1,trophies:"Euro 2024"},
+                {name:"Dani Carvajal",pos:"RB",age:33,club:"Real Madrid",caps:75,form:8.3,trophies:"Euro 2024, UCL x5"}
+            ]}
+        };
+
+        const fl = name => FLAGS[name] || "🏳️";
+
+        // Generate Team Statistics Matrix base dimensions
+        function getTeamDimensions(team) {
+            const eloVal = ELO[team] || 1500;
+            const squad = SQUADS[team] || { squad_form: 7.5, star_goals: 5, goals_per90: 0.4, squad_avg_age: 26.5 };
+            
+            return {
+                att: Math.round((eloVal / 2000) * 85 + (squad.goals_per90 * 15)),
+                def: Math.round((eloVal / 2000) * 88 - (squad.squad_avg_age * 0.2)),
+                mid: Math.round((eloVal / 2000) * 86),
+                form: Math.round(squad.squad_form * 10),
+                star: Math.min(100, Math.round(squad.star_goals * 0.8 + 50)),
+                exp: Math.min(100, Math.round((eloVal / 1800) * 70)),
+                xg: parseFloat(((eloVal / 1000) * 0.9 + (squad.goals_per90)).toFixed(2))
+            };
+        }
+
+        // Initialize App
+        window.onload = function() {
+            renderGroups();
+            populateSelects();
+            renderSquadTab();
+        };
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+        }
+
+        function renderGroups() {
+            const container = document.getElementById('groups-container');
+            container.innerHTML = '';
+            
+            for (const [groupLetter, teams] of Object.entries(GROUPS)) {
+                let groupHtml = `<div class="group-card"><div class="group-title">GROUP ${groupLetter}</div>`;
+                teams.forEach(team => {
+                    groupHtml += `
+                        <div class="team-item">
+                            <div class="team-name"><span>${fl(team)}</span> ${team}</div>
+                            <span class="elo-badge">ELO ${ELO[team] || 'N/A'}</span>
+                        </div>`;
+                });
+                groupHtml += '</div>';
+                container.innerHTML += groupHtml;
+            }
+        }
+
+        function populateSelects() {
+            const allTeams = Object.values(GROUPS).flat().sort();
+            const selectA = document.getElementById('teamA-select');
+            const selectB = document.getElementById('teamB-select');
+            const selectSquad = document.getElementById('squad-team-select');
+
+            allTeams.forEach(team => {
+                const optA = new Option(`${fl(team)} ${team}`, team);
+                const optB = new Option(`${fl(team)} ${team}`, team);
+                selectA.add(optA);
+                selectB.add(optB);
+            });
+
+            // Default selections
+            selectA.value = "Argentina";
+            selectB.value = "France";
+
+            // Populate squad dropdown with teams having deep data
+            Object.keys(SQUADS).forEach(team => {
+                selectSquad.add(new Option(`${fl(team)} ${team}`, team));
+            });
+        }
+
+        function updateSimView() {
+            document.getElementById('result-panel').style.display = 'none';
+        }
+
+        function runSimulation() {
+            const teamA = document.getElementById('teamA-select').value;
+            const teamB = document.getElementById('teamB-select').value;
+
+            if (teamA === teamB) {
+                alert("กรุณาเลือกทีมที่แตกต่างกันในการจำลองการแข่ง!");
+                return;
+            }
+
+            const dA = getTeamDimensions(teamA);
+            const dB = getTeamDimensions(teamB);
+
+            // Ternary Simulation Math Model Engine Logic
+            const eloA = ELO[teamA] || 1500;
+            const eloB = ELO[teamB] || 1500;
+            const expectedScoreA = 1 / (1 + Math.pow(10, (eloB - eloA) / 400));
+            
+            // Generate goals based on xG weights and randomness
+            let goalsA = Math.max(0, Math.round(dA.xg - 0.3 + (Math.random() * 1.5)));
+            let goalsB = Math.max(0, Math.round(dB.xg - 0.3 + (Math.random() * 1.5)));
+
+            // Balance goals with dynamic probability check
+            if (expectedScoreA > 0.6 && goalsA <= goalsB) {
+                if(Math.random() > 0.4) goalsA += 1;
+            } else if (expectedScoreA < 0.4 && goalsB <= goalsA) {
+                if(Math.random() > 0.4) goalsB += 1;
+            }
+
+            // Render Output dashboard elements
+            document.getElementById('res-flag-a').innerText = fl(teamA);
+            document.getElementById('res-name-a').innerText = teamA;
+            document.getElementById('res-flag-b').innerText = fl(teamB);
+            document.getElementById('res-name-b').innerText = teamB;
+            document.getElementById('res-score-board').innerText = `${goalsA} – ${goalsB}`;
+
+            // Render relative Dimension bars comparison dashboard panel
+            const dims = [
+                {label: "⚔️ Attack", vA: dA.att, vB: dB.att},
+                {label: "🛡️ Defense", vA: dA.def, vB: dB.def},
+                {label: "⚙️ Midfield", vA: dA.mid, vB: dB.mid},
+                {label: "🔥 Form", vA: dA.form, vB: dB.form},
+                {label: "⭐ Star Power", vA: dA.star, vB: dB.star},
+                {label: "📚 Experience", vA: dA.exp, vB: dB.exp}
+            ];
+
+            const barsWrapper = document.getElementById('dim-bars-wrapper');
+            barsWrapper.innerHTML = '';
+            dims.forEach(d => {
+                const total = d.vA + d.vB;
+                const pctA = (d.vA / total) * 100;
+                barsWrapper.innerHTML += `
+                    <div class="dim-bar-container">
+                        <div class="dim-label">
+                            <span>${d.vA}</span>
+                            <strong>${d.label}</strong>
+                            <span>${d.vB}</span>
+                        </div>
+                        <div class="bar-bg">
+                            <div class="bar-fill-a" style="width: ${pctA}%"></div>
+                            <div class="bar-fill-b" style="width: ${100 - pctA}%"></div>
+                        </div>
+                    </div>`;
+            });
+
+            // Update stats grid block elements
+            document.getElementById('stat-xg').innerText = `${dA.xg} vs ${dB.xg}`;
+            document.getElementById('stat-pA').innerText = `${(expectedScoreA * 100).toFixed(0)}%`;
+            
+            let finalWinner = "Draw (Pens)";
+            if(goalsA > goalsB) finalWinner = teamA;
+            if(goalsB > goalsA) finalWinner = teamB;
+            document.getElementById('stat-winner').innerText = finalWinner;
+
+            document.getElementById('result-panel').style.display = 'block';
+        }
+
+        function renderSquadTab() {
+            const team = document.getElementById('squad-team-select').value;
+            const squadData = SQUADS[team];
+            
+            const metaContainer = document.getElementById('squad-meta-info');
+            const tableBody = document.getElementById('squad-table-body');
+            
+            tableBody.innerHTML = '';
+
+            if (!squadData) {
+                metaContainer.innerHTML = '<p style="color: var(--text-muted)">ไม่มีข้อมูลรายชื่อแบบละเอียดสำหรับทีมนี้ (รองรับเฉพาะทีมยักษ์ใหญ่ตัวอย่าง)</p>';
+                return;
+            }
+
+            metaContainer.innerHTML = `
+                <div><label>Avg Age</label><strong>${squadData.squad_avg_age}</strong></div>
+                <div><label>Squad Form</label><strong>${squadData.squad_form}/10</strong></div>
+                <div><label>Recent Goals/PG</label><strong>${squadData.recent_goals_pg}</strong></div>
+                <div><label>Injury Risk</label><strong>${(squadData.injury_risk * 100).toFixed(0)}%</strong></div>
+            `;
+
+            squadData.players.forEach(p => {
+                tableBody.innerHTML += `
+                    <tr>
+                        <td><strong>${p.name}</strong></td>
+                        <td>${p.pos}</td>
+                        <td>${p.age}</td>
+                        <td>${p.club}</td>
+                        <td>${p.caps}</td>
+                        <td style="color: var(--gold); font-weight:bold;">${p.form.toFixed(1)}</td>
+                        <td style="font-size:0.8rem; color: var(--text-muted);">${p.trophies}</td>
+                    </tr>`;
+            });
+        }
+    </script>
+</body>
+</html>
